@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thikana — Dhaka Flats &amp; AI Property Advisor</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between gap-6">
+     <div class="flex items-center gap-4 shrink-0">
+        <div class="w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shadow-emerald-600/25 ring-1 ring-emerald-400/30">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9.5L12 2.5l9 7V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5z" />
+            <path d="M9.5 22v-7a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v7" />
+            <path d="M19 2v3M17.5 3.5h3" stroke-width="1.8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-2xl leading-tight tracking-tight text-slate-900">Thikana</h1>
+          <p class="text-sm text-slate-500">Dhaka Flats &amp; AI Assistant</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <button onclick="switchTab('flats')" id="tab-flats" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold bg-emerald-50 text-emerald-700 cursor-pointer">Explore Flats</button>
+        <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">AI Assistant</button>
+        <button onclick="switchTab('inquiries')" id="tab-inquiries" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">My Inquiries</button>
+        <a href="/docs" target="_blank" class="hidden sm:inline-block px-4 py-2.5 rounded-xl text-base font-semibold text-slate-500 hover:text-slate-800">API Docs ↗</a>
+      </nav>
+
+      <div id="auth-area" class="flex items-center gap-3"></div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-6 py-7 flex-1">
+
+    <!-- SECTION 1: FLATS CATALOG -->
+    <section id="view-flats" class="space-y-6">
+      <!-- Filters -->
+      <form id="filter-form" onsubmit="event.preventDefault(); currentPage = 1; loadFlats();" class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <input id="f-q" type="text" placeholder="Search title or keyword..." class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="f-location" type="text" placeholder="Area (e.g. Gulshan, Badda)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <select id="f-type" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="">All Types</option>
+          <option value="sale">For Sale</option>
+          <option value="rent">For Rent</option>
+        </select>
+        <select id="f-beds" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="">Any Bedrooms</option>
+          <option value="1">1 Bed</option>
+          <option value="2">2 Beds</option>
+          <option value="3">3 Beds</option>
+          <option value="4">4 Beds</option>
+        </select>
+        <select id="f-sort" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="newest">Newest</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="size_desc">Largest First</option>
+        </select>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-lg cursor-pointer">Search</button>
+          <button type="button" onclick="resetFilters()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer">Reset</button>
+        </div>
+      </form>
+
+      <!-- Results Count & Pagination -->
+      <div class="flex items-center justify-between text-sm text-slate-600">
+        <span id="flats-count">Loading Dhaka flats...</span>
+        <div class="flex items-center gap-2">
+          <button id="prev-page" onclick="changePage(-1)" class="px-3 py-1 border border-slate-300 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Prev</button>
+          <span id="page-indicator" class="text-xs font-medium">Page 1</span>
+          <button id="next-page" onclick="changePage(1)" class="px-3 py-1 border border-slate-300 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Next</button>
+        </div>
+      </div>
+
+      <!-- Flats Grid -->
+      <div id="flats-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- SECTION 2: AI ASSISTANT CHAT -->
+    <section id="view-chat" class="hidden max-w-4xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col h-[72vh]">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-semibold text-slate-900">Thikana AI Property Advisor</h2>
+            <p class="text-xs text-slate-500">Powered by Gemini + PostgreSQL pgvector RAG &amp; live flat search tools</p>
+          </div>
+          <button onclick="clearChat()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 cursor-pointer">Clear Chat</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4">
+          <div class="bg-emerald-50 border border-emerald-100 text-slate-800 rounded-xl p-4 text-sm">
+            <p class="font-medium text-emerald-900 mb-1">Welcome to Thikana AI!</p>
+            <p class="text-slate-600 mb-3">Ask me to search Dhaka flats, compare options, or check booking &amp; refund policies.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="quickAsk('Find 3-bedroom flats in Gulshan or Banani')" class="text-xs bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full cursor-pointer">3-bed flats in Gulshan/Banani</button>
+              <button onclick="quickAsk('What are the booking deposit and cancellation policies?')" class="text-xs bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full cursor-pointer">Booking &amp; cancellation policy</button>
+              <button onclick="quickAsk('Show me available flats for rent under 50,000 BDT')" class="text-xs bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full cursor-pointer">Rentals under 50k BDT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input -->
+        <form id="chat-form" onsubmit="sendChat(event)" class="p-4 border-t border-slate-200 flex gap-2">
+          <input id="chat-input" type="text" required placeholder="Ask about Dhaka flats, prices, amenities, or policies..." class="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="chat-send" type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl disabled:opacity-50 cursor-pointer">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MY INQUIRIES -->
+    <section id="view-inquiries" class="hidden max-w-4xl mx-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Inquiries</h2>
+          <p class="text-xs text-slate-500">Customers see their own inquiries; admins can view and manage all.</p>
+        </div>
+        <button onclick="loadInquiries()" class="text-sm px-3 py-1.5 border border-slate-300 rounded-lg bg-white hover:bg-slate-100 cursor-pointer">Refresh</button>
+      </div>
+      <div id="inquiries-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="auth-modal-title" class="text-lg font-bold">Sign in to Thikana</h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600 text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <div class="flex rounded-lg bg-slate-100 p-1 text-sm font-medium">
+        <button id="mode-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 rounded-md bg-white shadow-xs cursor-pointer">Login</button>
+        <button id="mode-register" onclick="setAuthMode('register')" class="flex-1 py-1.5 rounded-md text-slate-600 cursor-pointer">Register</button>
+      </div>
+
+      <form id="auth-form" onsubmit="submitAuth(event)" class="space-y-3">
+        <div id="register-name-wrap" class="hidden">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Tahmid Tonmoy" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+          <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2.5 rounded-lg cursor-pointer">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLAT DETAIL + INQUIRY MODAL -->
+  <div id="flat-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="m-badge" class="inline-block text-xs font-semibold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1"></span>
+          <h3 id="m-title" class="text-xl font-bold text-slate-900"></h3>
+          <p id="m-location" class="text-sm text-slate-500"></p>
+        </div>
+        <button onclick="closeFlatModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div id="m-price" class="text-2xl font-bold text-emerald-700"></div>
+      <div id="m-specs" class="grid grid-cols-4 gap-2 text-center text-xs bg-slate-50 p-3 rounded-xl border border-slate-200"></div>
+      <p id="m-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div id="m-features" class="flex flex-wrap gap-1.5"></div>
+
+      <hr class="border-slate-200" />
+
+      <!-- Inquiry Form -->
+      <div>
+        <h4 class="font-semibold text-sm text-slate-900 mb-2">Submit an Inquiry for this Flat</h4>
+        <form id="inquiry-form" onsubmit="submitInquiry(event)" class="space-y-3">
+          <input type="hidden" id="inq-flat-id" />
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Inquiry Type</label>
+            <select id="inq-type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="visit">Schedule a Site Visit</option>
+              <option value="buy">Buy / Purchase Flat</option>
+              <option value="rent">Rent Flat</option>
+              <option value="question">General Question</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Message</label>
+            <textarea id="inq-message" rows="3" minlength="5" required placeholder="I would like to schedule a visit for this flat..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2.5 rounded-lg cursor-pointer">Send Inquiry</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "/api/v1";
+    let token = localStorage.getItem("thikana_token") || null;
+    let currentUser = null;
+    let authMode = "login";
+    let currentPage = 1;
+    let totalPages = 1;
+    let chatHistory = [];
+    let loadedFlats = [];
+
+    // --- Helpers ---
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${isError ? "bg-rose-600" : "bg-emerald-700"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function formatBDT(price, listingType) {
+      const num = Number(price);
+      const formatted = isNaN(num) ? price : "৳ " + num.toLocaleString("en-IN");
+      return listingType === "rent" ? `${formatted} / mo` : formatted;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function extractError(res) {
+      try {
+        const data = await res.json();
+        if (typeof data.detail === "string") return data.detail;
+        if (Array.isArray(data.detail)) return data.detail.map(e => `${e.loc?.slice(-1)[0]}: ${e.msg}`).join(", ");
+        if (data.message) return data.message;
+      } catch {}
+      return `Request failed (${res.status})`;
+    }
+
+    // --- Tabs ---
+    function switchTab(name) {
+      ["flats", "chat", "inquiries"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== name);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === name
+          ? "tab-btn px-5 py-2.5 rounded-xl text-base font-semibold bg-emerald-50 text-emerald-700 cursor-pointer"
+          : "tab-btn px-5 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer";
+      });
+      if (name === "inquiries") loadInquiries();
+    }
+
+    // --- Auth ---
+    async function loadMe() {
+      if (!token) { currentUser = null; renderAuthArea(); return; }
+      const res = await fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        currentUser = await res.json();
+      } else {
+        token = null;
+        currentUser = null;
+        localStorage.removeItem("thikana_token");
+      }
+      renderAuthArea();
+    }
+
+    function renderAuthArea() {
+      const el = document.getElementById("auth-area");
+      if (currentUser) {
+        const role = currentUser.role || "customer";
+        const badgeColor = role === "admin" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700";
+        el.innerHTML = `
+          <span class="hidden md:inline text-sm font-medium text-slate-600">${escapeHtml(currentUser.email)}</span>
+          <span class="text-xs font-bold uppercase px-3 py-1 rounded-full ${badgeColor}">${escapeHtml(role)}</span>
+          <button onclick="logout()" class="text-sm font-semibold px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 cursor-pointer">Logout</button>
+        `;
+      } else {
+        el.innerHTML = `
+          <button onclick="openAuthModal('login')" class="text-base font-semibold px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">Sign In</button>
+        `;
+      }
+    }
+
+    function openAuthModal(mode = "login") {
+      setAuthMode(mode);
+      document.getElementById("auth-modal").classList.remove("hidden");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-modal").classList.add("hidden");
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("auth-modal-title").textContent = mode === "login" ? "Sign in to Thikana" : "Create a Thikana Account";
+      document.getElementById("auth-submit-btn").textContent = mode === "login" ? "Sign In" : "Register";
+      document.getElementById("register-name-wrap").classList.toggle("hidden", mode === "login");
+      document.getElementById("mode-login").className = mode === "login" ? "flex-1 py-1.5 rounded-md bg-white shadow-xs cursor-pointer" : "flex-1 py-1.5 rounded-md text-slate-600 cursor-pointer";
+      document.getElementById("mode-register").className = mode === "register" ? "flex-1 py-1.5 rounded-md bg-white shadow-xs cursor-pointer" : "flex-1 py-1.5 rounded-md text-slate-600 cursor-pointer";
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+
+      if (authMode === "login") {
+        const body = new URLSearchParams({ username: email, password });
+        const res = await fetch(`${API}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body,
+        });
+        if (!res.ok) return showToast(await extractError(res), true);
+        const data = await res.json();
+        token = data.access_token;
+        localStorage.setItem("thikana_token", token);
+        await loadMe();
+        closeAuthModal();
+        showToast("Signed in successfully!");
+      } else {
+        const full_name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
+        const res = await fetch(`${API}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, full_name }),
+        });
+        if (!res.ok) return showToast(await extractError(res), true);
+        showToast("Account created! Please sign in.");
+        setAuthMode("login");
+      }
+    }
+
+    function logout() {
+      token = null;
+      currentUser = null;
+      localStorage.removeItem("thikana_token");
+      renderAuthArea();
+      showToast("Logged out");
+      loadInquiries();
+    }
+
+    // --- Flats Catalog ---
+    async function loadFlats() {
+      const params = new URLSearchParams({ page: currentPage, page_size: 9 });
+      const q = document.getElementById("f-q").value.trim();
+      const loc = document.getElementById("f-location").value.trim();
+      const type = document.getElementById("f-type").value;
+      const beds = document.getElementById("f-beds").value;
+      const sort = document.getElementById("f-sort").value;
+
+      if (q) params.set("q", q);
+      if (loc) params.set("location", loc);
+      if (type) params.set("listing_type", type);
+      if (beds) params.set("bedrooms", beds);
+      if (sort) params.set("sort", sort);
+
+      const res = await fetch(`${API}/flats?${params.toString()}`);
+      if (!res.ok) return showToast(await extractError(res), true);
+      const data = await res.json();
+
+      loadedFlats = data.items || [];
+      totalPages = Math.max(1, data.total_pages || 1);
+      document.getElementById("flats-count").textContent = `Showing ${loadedFlats.length} of ${data.total} flats`;
+      document.getElementById("page-indicator").textContent = `Page ${data.page} of ${totalPages}`;
+      document.getElementById("prev-page").disabled = currentPage <= 1;
+      document.getElementById("next-page").disabled = currentPage >= totalPages;
+
+      const grid = document.getElementById("flats-grid");
+      if (loadedFlats.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200">No flats match your filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = loadedFlats.map((f, idx) => {
+        const statusColor = f.status === "available" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700";
+        const featureTags = Object.entries(f.features || {})
+          .filter(([k, v]) => k !== "additionalProp1" && (v === true || typeof v === "string"))
+          .slice(0, 3)
+          .map(([k]) => `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">${escapeHtml(k.replace(/_/g, " "))}</span>`)
+          .join("");
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">For ${escapeHtml(f.listing_type)}</span>
+                <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full ${statusColor}">${escapeHtml(f.status)}</span>
+              </div>
+              <h3 class="font-bold text-slate-900 line-clamp-1">${escapeHtml(f.title)}</h3>
+              <p class="text-xs text-slate-500">📍 ${escapeHtml(f.location)}</p>
+              <div class="text-lg font-bold text-emerald-700">${formatBDT(f.price, f.listing_type)}</div>
+              <div class="flex items-center gap-3 text-xs text-slate-600 pt-1">
+                <span>🛏 ${f.bedrooms} Bed</span>
+                <span>🛁 ${f.bathrooms} Bath</span>
+                <span>📐 ${f.size_sqft} sqft</span>
+                <span>🏢 Fl ${f.floor_number}</span>
+              </div>
+              <div class="flex flex-wrap gap-1 pt-1">${featureTags}</div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex gap-2">
+              <button onclick="openFlatModal(${idx})" class="flex-1 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg cursor-pointer">Details &amp; Inquire</button>
+              <button onclick="askAboutFlat(${idx})" class="text-xs font-medium px-3 py-2 border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">Ask AI</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetFilters() {
+      document.getElementById("filter-form").reset();
+      currentPage = 1;
+      loadFlats();
+    }
+
+    function changePage(delta) {
+      currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
+      loadFlats();
+    }
+
+    function openFlatModal(idx) {
+      const f = loadedFlats[idx];
+      if (!f) return;
+      document.getElementById("m-badge").textContent = `For ${f.listing_type} • ${f.status}`;
+      document.getElementById("m-title").textContent = f.title;
+      document.getElementById("m-location").textContent = `📍 ${f.location}`;
+      document.getElementById("m-price").textContent = formatBDT(f.price, f.listing_type);
+      document.getElementById("m-desc").textContent = f.description || "No additional description provided.";
+      document.getElementById("m-specs").innerHTML = `
+        <div><div class="font-bold text-slate-900">${f.size_sqft}</div><div class="text-slate-500">Sq Ft</div></div>
+        <div><div class="font-bold text-slate-900">${f.bedrooms}</div><div class="text-slate-500">Bedrooms</div></div>
+        <div><div class="font-bold text-slate-900">${f.bathrooms}</div><div class="text-slate-500">Bathrooms</div></div>
+        <div><div class="font-bold text-slate-900">${f.floor_number}</div><div class="text-slate-500">Floor</div></div>
+      `;
+      document.getElementById("m-features").innerHTML = Object.entries(f.features || {})
+        .filter(([k, v]) => k !== "additionalProp1" && v !== null && v !== false)
+        .map(([k, v]) => {
+          const label = escapeHtml(k.replace(/_/g, " "));
+          const display = typeof v === "boolean"
+            ? label
+            : `${label}: ${escapeHtml(typeof v === "object" ? JSON.stringify(v) : v)}`;
+          return `<span class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">${display}</span>`;
+        })
+        .join("");
+      document.getElementById("inq-flat-id").value = f.id;
+      document.getElementById("flat-modal").classList.remove("hidden");
+    }
+
+    function closeFlatModal() {
+      document.getElementById("flat-modal").classList.add("hidden");
+    }
+
+    function askAboutFlat(idx) {
+      const f = loadedFlats[idx];
+      if (!f) return;
+      switchTab("chat");
+      quickAsk(`Tell me more about "${f.title}" in ${f.location} (slug: ${f.slug}). Is it a good value?`);
+    }
+
+    // --- Inquiries ---
+    async function submitInquiry(e) {
+      e.preventDefault();
+      if (!token || !currentUser) {
+        closeFlatModal();
+        openAuthModal("login");
+        return showToast("Please sign in first to submit an inquiry.", true);
+      }
+      const payload = {
+        user_id: currentUser.id,
+        flat_id: document.getElementById("inq-flat-id").value,
+        inquiry_type: document.getElementById("inq-type").value,
+        message: document.getElementById("inq-message").value.trim(),
+      };
+      const res = await fetch(`${API}/inquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return showToast(await extractError(res), true);
+      document.getElementById("inquiry-form").reset();
+      closeFlatModal();
+      showToast("Inquiry submitted!");
+    }
+
+    async function loadInquiries() {
+      const container = document.getElementById("inquiries-list");
+      if (!token) {
+        container.innerHTML = `<div class="bg-white p-8 rounded-xl border border-slate-200 text-center space-y-3">
+          <p class="text-sm text-slate-600">Sign in to view and manage your flat inquiries.</p>
+          <button onclick="openAuthModal('login')" class="bg-emerald-600 text-white text-sm font-medium px-4 py-2 rounded-lg cursor-pointer">Sign In</button>
+        </div>`;
+        return;
+      }
+      const res = await fetch(`${API}/inquiries`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return showToast(await extractError(res), true);
+      const data = await res.json();
+      const items = data.items || [];
+      if (items.length === 0) {
+        container.innerHTML = `<div class="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-500">No inquiries yet. Browse flats and click "Details &amp; Inquire" to submit one.</div>`;
+        return;
+      }
+      container.innerHTML = items.map(inq => `
+        <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${escapeHtml(inq.inquiry_type || "inquiry")}</span>
+              <span class="text-xs text-slate-400">Flat ID: ${escapeHtml(inq.flat_id)}</span>
+            </div>
+            <p class="text-sm text-slate-800">${escapeHtml(inq.message || inq.notes || "")}</p>
+          </div>
+          <button onclick="deleteInquiry('${inq.id}')" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200 cursor-pointer">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    async function deleteInquiry(id) {
+      const res = await fetch(`${API}/inquiries/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return showToast(await extractError(res), true);
+      showToast("Inquiry deleted");
+      loadInquiries();
+    }
+
+    // --- AI Chat ---
+    function appendMessage(role, text, toolCalls = []) {
+      const box = document.getElementById("chat-messages");
+      const isUser = role === "user";
+      const toolsHtml = toolCalls.length
+        ? `<div class="mt-2 pt-2 border-t border-slate-200 flex flex-wrap gap-1.5">
+            ${toolCalls.map(tc => `<span class="text-[11px] font-mono bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded">🛠 ${escapeHtml(tc.name || tc)}</span>`).join("")}
+           </div>`
+        : "";
+
+      box.insertAdjacentHTML("beforeend", `
+        <div class="flex ${isUser ? "justify-end" : "justify-start"}">
+          <div class="max-w-[82%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${isUser ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-800"}">
+            ${escapeHtml(text)}${toolsHtml}
+          </div>
+        </div>
+      `);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function quickAsk(text) {
+      document.getElementById("chat-input").value = text;
+      document.getElementById("chat-form").requestSubmit();
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      document.getElementById("chat-messages").innerHTML = `<div class="text-xs text-center text-slate-400 py-4">Conversation cleared. Ask anything about Dhaka flats or Thikana policies.</div>`;
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const btn = document.getElementById("chat-send");
+      const content = input.value.trim();
+      if (!content) return;
+
+      input.value = "";
+      appendMessage("user", content);
+      btn.disabled = true;
+      btn.textContent = "Thinking...";
+
+      try {
+        const res = await fetch(`${API}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, history: chatHistory }),
+        });
+        if (!res.ok) {
+          showToast(await extractError(res), true);
+        } else {
+          const data = await res.json();
+          appendMessage("assistant", data.reply, data.tool_calls || []);
+          chatHistory.push({ role: "user", content }, { role: "assistant", content: data.reply });
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send";
+      }
+    }
+
+    // --- Init ---
+    (async () => {
+      await loadMe();
+      await loadFlats();
+    })();
+  </script>
+</body>
+</html>
