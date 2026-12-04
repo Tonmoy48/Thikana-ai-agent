@@ -29,7 +29,7 @@
         <button onclick="switchTab('flats')" id="tab-flats" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold bg-emerald-50 text-emerald-700 cursor-pointer">Explore Flats</button>
         <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">AI Assistant</button>
         <button onclick="switchTab('inquiries')" id="tab-inquiries" class="tab-btn px-5 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">My Inquiries</button>
-        <a id="nav-docs" href="/docs" target="_blank" class="hidden px-4 py-2.5 rounded-xl text-base font-semibold text-slate-500 hover:text-slate-800">API Docs ↗</a>
+        <a id="nav-docs" style="display:none" href="/docs" target="_blank" class="hidden px-4 py-2.5 rounded-xl text-base font-semibold text-slate-500 hover:text-slate-800">API Docs ↗</a>
       </nav>
 
       <div id="auth-area" class="flex items-center gap-3"></div>
@@ -275,14 +275,14 @@
       const docsLink = document.getElementById("nav-docs");
       if (currentUser) {
         const role = (currentUser.role || "customer").toLowerCase();
-        if (docsLink) docsLink.classList.toggle("hidden", role !== "admin");
+        if (docsLink) docsLink.style.display = role === "admin" ? "inline-block" : "none";
         const badgeColor = role === "admin" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700";
         el.innerHTML = `
           <span class="hidden md:inline text-sm font-medium text-slate-600">${escapeHtml(currentUser.email)}</span>
           <button onclick="logout()" class="text-sm font-semibold px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 cursor-pointer">Logout</button>
         `;
       } else {
-        if (docsLink) docsLink.classList.add("hidden");
+        if (docsLink) docsLink.style.display = "none";
         el.innerHTML = `
           <button onclick="openAuthModal('login')" class="text-base font-semibold px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">Sign In</button>
         `;
