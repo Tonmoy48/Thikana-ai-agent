@@ -23,7 +23,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def llm_unavailable(_: Request, exc: LLMUnavailableError) -> JSONResponse:
         return JSONResponse(
             status_code=503,
-            content={"detail": "The assistant is unavailable.Please try again later."},
+            content={"detail": f"The assistant is unavailable: {exc}"},
         )
 
     @app.exception_handler(UnauthorizedError)
