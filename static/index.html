@@ -275,15 +275,14 @@
       const docsLink = document.getElementById("nav-docs");
       if (currentUser) {
         const role = (currentUser.role || "customer").toLowerCase();
-        if (docsLink) docsLink.classList.toggle("sm:inline-block", role === "admin");
+        if (docsLink) docsLink.classList.toggle("hidden", role !== "admin");
         const badgeColor = role === "admin" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700";
         el.innerHTML = `
           <span class="hidden md:inline text-sm font-medium text-slate-600">${escapeHtml(currentUser.email)}</span>
-          <span class="text-xs font-bold uppercase px-3 py-1 rounded-full ${badgeColor}">${escapeHtml(role)}</span>
           <button onclick="logout()" class="text-sm font-semibold px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 cursor-pointer">Logout</button>
         `;
       } else {
-        if (docsLink) docsLink.classList.remove("sm:inline-block");
+        if (docsLink) docsLink.classList.add("hidden");
         el.innerHTML = `
           <button onclick="openAuthModal('login')" class="text-base font-semibold px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">Sign In</button>
         `;
