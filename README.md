@@ -86,7 +86,7 @@ SECRET_KEY="change-this-to-a-strong-random-secret-key"
 ALGORITHM="HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 GEMINI_API_KEY="your-gemini-api-key"
-GEMINI_MODEL="gemini-2.5-flash"
+GEMINI_MODEL="gemini-3.5-flash"
 ```
 
 ### 2. Run with Docker Compose
