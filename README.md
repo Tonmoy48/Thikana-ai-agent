@@ -6,6 +6,43 @@
 
 ## Key Features
 
+## System Architecture & DataFlow
+
+```mermaid
+flowchart LR
+    subgraph Clients["Client Layer"]
+        UI["Thikana Web UI<br/>(static/index.html)"]
+        MCP["External MCP Clients<br/>(POST /mcp)"]
+    end
+
+    subgraph Backend["FastAPI Backend (Docker / Render)"]
+        RBAC["Auth & RBAC Guards<br/>(JWT / Customer & Admin)"]
+        Services["Modular Services<br/>(flats, inquiries, knowledge)"]
+        Chat["ChatService<br/>(AI Agent & Tool Loop)"]
+    end
+
+    subgraph AI["AI & Embedding Layer"]
+        Gemini["Google Gemini<br/>(gemini-3.5-flash-lite)"]
+        Embed["EmbeddingClient<br/>(768-dim Vectors)"]
+    end
+
+    subgraph DB["Supabase PostgreSQL + pgvector<br/>Schema: flat-sell-agent"]
+        Tables[("users, flats, inquiries<br/>(Async SQLAlchemy)")]
+        Vectors[("knowledge_chunks<br/>(pgvector Search)")]
+    end
+
+    UI -->|"1. REST API + JWT"| RBAC
+    MCP -->|"MCP Protocol"| Services
+    RBAC -->|"Role & Owner Check"| Services
+    Services <-->|"CRUD / SQL Queries"| Tables
+
+    UI -->|"2. POST /api/v1/chat"| Chat
+    Chat <-->|"Prompts & Tool Calls"| Gemini
+    Chat -->|"Run Flat/RAG Tools"| Services
+    Services -->|"Chunk & Embed Policies"| Embed
+    Embed -->|"Store / Cosine Search"| Vectors
+```
+
 - **Dhaka Flat Catalog & Multi-Faceted Filtering:** Browse residential apartments for `sale` or `rent` across Dhaka neighborhoods (Gulshan, Banani, Badda, Mirpur, Bashundhara, Khilgaon, etc.) with filtering by keyword, area, listing type, bedrooms, price range, square footage, parking, pet-friendliness, and sorting.
 - **Role-Based Access Control (RBAC) & Ownership Guards:**
   - JWT authentication (`OAuth2PasswordBearer`) with `customer` and `admin` roles.
