@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.modules.users.models import Role
+
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -14,6 +16,7 @@ class UserRead(BaseModel):
 
     id: UUID
     email: EmailStr
+    role: Role
     is_active: bool
     created_at: datetime
     updated_at: datetime
