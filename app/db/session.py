@@ -2,11 +2,16 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
 
 settings = get_settings()
+
+# --- Temporary debug print ---
+u = make_url(settings.DATABASE_URL)
+print("DB DEBUG:", u.username, u.host, u.port, u.database, len(u.password or ""), flush=True)
 
 engine = create_async_engine(
     settings.DATABASE_URL,
