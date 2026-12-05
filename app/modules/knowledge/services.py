@@ -109,13 +109,17 @@ class KnowledgeService:
             results = await self.repo.semantic_search(vector, src, limit)
             log_top("semantic", results)
         else:
-            vector = await self.embedder.embed_query(query)
             keyword = await self.repo.keyword_search(query, src, limit * 2)
             log_top("keyword", keyword)
-            semantic = await self.repo.semantic_search(vector, src, limit * 2)
-            log_top("semantic", semantic)
-            results = fuse(keyword, semantic)[:limit]
-            log_top("fused (RRF)", results)
+            try:
+                vector = await self.embedder.embed_query(query)
+                semantic = await self.repo.semantic_search(vector, src, limit * 2)
+                log_top("semantic", semantic)
+                results = fuse(keyword, semantic)[:limit]
+                log_top("fused (RRF)", results)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"[search] embedding failed, falling back to keyword: {exc}")
+                results = keyword[:limit]
 
         return [to_hit(chunk, score) for chunk, score in results]
 
