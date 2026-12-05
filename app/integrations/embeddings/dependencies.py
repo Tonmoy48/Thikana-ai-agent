@@ -9,7 +9,7 @@ from app.integrations.embeddings.client import EmbeddingClient
 
 @lru_cache
 def get_embedding_client() -> EmbeddingClient:
-    return EmbeddingClient(base_url=get_settings().EMBEDDINGS_URL)
+    return EmbeddingClient(api_key=get_settings().GEMINI_API_KEY.get_secret_value())
 
 
 EmbeddingDep = Annotated[EmbeddingClient, Depends(get_embedding_client)]
